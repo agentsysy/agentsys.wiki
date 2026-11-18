@@ -32,4 +32,37 @@ Switching environments aborts old requests and prevents late responses from upda
 
 ## Security headers
 
-Configure a restrictive Content Security Policy and standard content-type, referrer and frame protections. The plugin sandbox has additional script and frame requirements; sample host configurations are in the Client repository.
+Configure a restrictive Content Security Policy and standard content-type, referrer and frame protections. The plugin sandbox has additional script and frame requirements; the following host configurations preserve the required policy.
+
+
+Example nginx configuration (terminate HTTPS for remote deployments):
+
+```nginx
+server {
+  listen 80;
+  root /srv/agentsys-client;
+  location / { try_files $uri $uri/ =404; }
+  add_header X-Content-Type-Options nosniff always;
+  add_header Referrer-Policy no-referrer always;
+  add_header X-Frame-Options DENY always;
+  add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' http: https:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'" always;
+}
+```
+
+Equivalent Caddy static hosting:
+
+```caddyfile
+client.example.com {
+  root * /srv/agentsys-client
+  file_server
+  header {
+    X-Content-Type-Options nosniff
+    Referrer-Policy no-referrer
+    X-Frame-Options DENY
+    Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' http: https:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'"
+  }
+}
+```
+
+Configure equivalent headers on a CDN. Keep the plugin sandbox and frame CSP;
+its script policy matches the existing editor and plugin host requirements.
